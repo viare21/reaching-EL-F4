@@ -1,6 +1,6 @@
 # What does it take to reach the EuroLeague Final Four?
 
-An analysis of the 72 teams that reached the Final Four in 18 EuroLeague seasons (2007-08 to 2025-26), compared with all other teams of their season, using regular season and Top 16 box score and shot data. It combines a descriptive comparison (distance from the season average, in standard deviations) with a logistic regression and a leave-one-season-out prediction test.
+An analysis of the 72 teams that reached the Final Four in 18 EuroLeague seasons (2007-08 to 2025-26), compared with all other teams of their season, using regular season and Top 16 box score and shot data. It combines a descriptive comparison (distance from the season average, in standard deviations) with a logistic regression and a leave-one-season-out prediction test, compared with random picks and with the standings.
 
 **Brief report:** [open the report](https://viare21.github.io/reaching-EL-F4/final_four_report.html)
 
@@ -9,7 +9,7 @@ An analysis of the 72 teams that reached the Final Four in 18 EuroLeague seasons
 1. Teams that reach the Final Four are clearly better than the season average on all 14 statistics compared (the terms are explained in "How to read the statistics" below). The biggest gaps are in shooting: effective field goal percentage (eFG%) is +1.0 standard deviations above average (interval +0.85 to +1.15), and opponent eFG% is 0.9 below (-1.02 to -0.79).
 2. The smaller gaps are in the other "four factors": offensive rebounds (+0.30), turnover rate (-0.37), opponent offensive rebounds (-0.39) and turnovers forced (+0.25). They are smaller, but their intervals do not include zero.
 3. In a logistic regression with eight statistics at the same time, eFG% and opponent eFG% remain by far the strongest: +1 standard deviation of eFG% multiplies the odds of reaching the Final Four by 4.9 (3.5 to 8.2), and +1 standard deviation of opponent eFG% divides them by about 5 (odds ratio 0.18, 0.11 to 0.26). The only statistic whose interval includes 1 is opponent free throw attempts per field goal attempt (0.86, 0.64 to 1.14).
-4. Test set accuracy: the logistic regression with the eight statistics is fitted on 17 seasons (training set) and used to pick the four teams it considers most likely to reach the Final Four in the 18th season (test set). Repeated for each season, it finds on average 2.9 of the 4 real Final Four teams (95% interval 2.7 to 3.0). Picking 4 teams at random would find 0.8 on average, because with about 20 teams per season each team has about a 1 in 5 chance of being a Final Four team. In 16 seasons out of 18 the model finds exactly 3 of the 4, in the other 2 it finds 2, and it never finds all 4. Random picks would find 3 or more in only about 1 season out of 70.
+4. Test set accuracy: the logistic regression with the eight statistics is fitted on 17 seasons (training set) and used to pick the four teams it considers most likely to reach the Final Four in the 18th season (test set). Repeated for each season, it finds on average 2.9 of the 4 real Final Four teams (95% interval 2.7 to 3.0). Picking 4 teams at random would find 0.8 on average, because with about 20 teams per season each team has about a 1 in 5 chance of being a Final Four team. In 16 seasons out of 18 the model finds exactly 3 of the 4, in the other 2 it finds 2, and it never finds all 4. Random picks would find 3 or more in only about 1 season out of 70. The standings are a stronger baseline: the 4 teams with the best regular season and Top 16 win percentage (point differential to break ties) find 3.28 of the 4, and the model finds 0.39 fewer (95% interval of the difference -0.67 to -0.06). The model describes which statistics separate the Final Four teams from the others, but it does not predict them better than the standings.
 5. The same analysis was tried for the 18 champions only. Like all Final Four teams, they shoot well (eFG% 2.5 points above the season average), but they are in line with the average on offensive rebounds (+0.3 points, interval -0.9 to +1.4), turnovers forced and opponent offensive rebounds. Several regression factors have an odds ratio whose interval includes 1, and compared with the other three Final Four teams the champions show no clear difference on any statistic. With 18 champions the intervals are wide, so this means that the data do not show a difference, not that there is none.
 
 ## How to read the statistics
@@ -42,7 +42,7 @@ $$
 - **Standard deviation (SD) and distance from the season average:** the SD measures how far teams typically are from the average of their season. A team at +1 SD is as far above the average as a typical team is from it. This puts statistics with different units on the same scale: for eFG%, 1 SD is about 2.7 percentage points, for offensive rebound % it is 3.0.
 - **95% interval (bootstrap):** every number comes from only 18 seasons, so it would change with other seasons. To see by how much, the 18 seasons are resampled at random with replacement 5,000 times, the number is recomputed each time, and the interval is the range holding the middle 95% of those values. It is a plausible range for the true value. If a gap from the season average has an interval that does not include zero, the gap is unlikely to be due to chance alone.
 - **Training set, test set, cross-validation:** a model always fits the data it has seen better than new data. To check how it does on new data, it is fitted on a training set and then tried on a test set it has not seen. Here the test set is one whole season and the training set is the other 17, repeated for each season (leave-one-season-out cross-validation).
-- **Random picks:** the baseline for the test set. It is what you get by choosing 4 teams at random in each season.
+- **Baselines:** simple rules that a model has to beat to be worth using. Two are used. **Random picks** choose 4 teams at random in each season, a bar that any reasonable model clears. **The standings** take the 4 teams with the best win percentage over the regular season and the Top 16, with point differential to break ties, and use nothing but wins and losses. A second version ranks by point differential only.
 - **AUC:** the probability that a team that reached the Final Four is ranked higher by the model than one that did not. 0.5 means no skill (a coin flip) and 1 means a perfect ranking.
 - **Likelihood ratio test:** compares a simple model with a larger one that includes extra statistics, and asks whether the larger one fits the data better than chance would explain.
 - **p-value:** the probability of a result at least this extreme if there were no real effect. A small one (for example below 0.05) means chance alone is an unlikely explanation. It is not the probability that the effect is real, and it does not say how large the effect is.
@@ -67,7 +67,7 @@ Only games of the phases `REGULAR SEASON`, `TOP 16` and `TOP SIXTEEN` are used. 
 
 | File | Role |
 |---|---|
-| `euroleague_final_four_profile.py` | Main script: champions and Final Four teams, team-game table, team-season statistics, comparisons, regression, charts |
+| `euroleague_final_four_profile.py` | Main script: champions and Final Four teams, team-game table, team-season statistics, comparisons, regression, comparison with the standings, charts |
 | `images/` | Charts used in the report and in this README (created by the script if missing) |
 | `results/` | Result tables (csv) behind the charts and the report (created by the script if missing) |
 | `results/title_analysis/` | The same analysis for the 18 champions only, and a look at the Final Four games, with charts and tables. Not in the report |
@@ -84,16 +84,18 @@ The script is organised in numbered sections, run top to bottom.
 3. **Data checks (3.1).** See the next section.
 4. **Team-season statistics (4).** Pooled ratios over all the games of a team in a season: effective FG% = (2PM + 1.5 x 3PM) / FGA; 2PT%; 3PT%; paint FG% (2-point shots inside the key, from the shot coordinates); turnover rate = TOV / (FGA + 0.44 FTA + TOV); offensive rebound % = own offensive rebounds / (own offensive rebounds + opponent defensive rebounds); FTA per FGA. The same statistics are computed for the opponents of each team, which describes its defence.
 5. **Distance from the season average (5-6, 13).** Each statistic is standardised within its season: the team's value minus the season mean, divided by the standard deviation across the teams of that season (at least 10 games). One value is 1 standard deviation (SD) above the season average. For eFG% one SD is about 2.7 points. Intervals are bootstrap (5,000 draws, fixed seed 42) over seasons: the four Final Four teams of a season are averaged, and the 18 seasons are resampled.
-6. **Logistic regression (11-12).** Outcome: 1 if the team reached the Final Four, 0 otherwise. Predictors: the eight statistics (the four factors for the team and for its opponents) as standardised distances from the season average, so the odds ratio is for +1 SD above the average, in the real direction of each statistic. Fitted with a ridge penalty (C = 1), because 72 events and eight correlated predictors make the plain fit unstable. Intervals by bootstrap over seasons (1,000 draws). A plain logistic fit is also in the script and gives the same pattern.
+6. **Logistic regression (11-12).** Outcome: 1 if the team reached the Final Four, 0 otherwise. Predictors: the eight statistics (the four factors for the team and for its opponents) as standardised distances from the season average, so the odds ratio is for +1 SD above the average, in the real direction of each statistic. Fitted with a ridge penalty (C = 1, the scikit-learn default, not tuned on the data), because 72 events and eight correlated predictors make the plain fit unstable. Intervals by bootstrap over seasons (1,000 draws). A plain logistic fit is also in the script and gives the same pattern.
 7. **Training set and test set (12).** For each season the model is fitted on the other 17 seasons (training set) and ranks the teams of the missing season (test set), which it has not seen. The test counts how many of the 4 real Final Four teams are in its top 4. This is repeated for the 18 seasons. It is a leave-one-season-out cross-validation (leave-one-group-out), not a leave-one-out on single team-seasons: the teams of a season are compared with each other and share the same season average, so leaving out one team only would keep its season mates in the training set and make the test too optimistic.
-8. **Robustness checks (14).** Test set accuracy against random picks, likelihood ratio tests, the model fitted separately on two eras, dropping one season at a time, and the gaps expressed in real units.
-9. **Title analysis (6-11, in `results/title_analysis/`).** The same comparison and regression with the 18 champions as outcome, plus a comparison with the other three Final Four teams and a look at the 54 Final Four games.
+8. **Robustness checks (14).** Test set accuracy against random picks, likelihood ratio tests, the model fitted separately on two eras, dropping one season at a time, and the gaps expressed in real units. The interval of the test set accuracy (2.7 to 3.0) is a bootstrap over the 18 per-season counts (5,000 draws). Random picks: 20,000 simulated draws, and the chance of finding 3 or more in one season comes from the hypergeometric distribution. The likelihood ratio tests use the plain logistic fit (statsmodels), because they compare unpenalised likelihoods.
+9. **Prediction test in detail (15).** Distribution of the hits per season, example picks, and the practical meaning of the odds ratios.
+10. **The model against the standings (16).** For each season, the 4 teams with the best win percentage (ties broken by point differential), and separately the 4 with the best point differential, are compared with the real Final Four. The standings need no fitting, so they are compared directly with the leave-one-season-out picks of the model. The difference with the model has a 95% interval by bootstrap over seasons (5,000 draws, seed 16). Output: `results/final_four_model_vs_standings.csv`.
+11. **Title analysis (6-11, in `results/title_analysis/`).** The same comparison and regression with the 18 champions as outcome, plus a comparison with the other three Final Four teams and a look at the 54 Final Four games.
 
 ### Design choices
 
 - Point differential is not used as a predictor: it is the result of winning more than losing, not a characteristic of the team.
 - Only the "four factors" are in the regression. With 72 events, a bigger model would be unstable.
-- Fast break, second chance and turnover points are not in the report. The dataset has them from 2015-16 on only (with gaps in that season), so they cover about 9 seasons. In that subset the champions are in line with the average on fast break, second chance and turnover points. The one exception is that they concede fewer points off turnovers (about 0.7 standard deviations better than average, interval +0.17 to +1.13), which is one of 21 comparisons and is not significant after correcting for multiple comparisons.
+- Fast break, second chance and turnover points are not in the report. The dataset has them from 2015-16 on only (with gaps in that season), so they cover about 9 seasons. In that subset the champions are in line with the average on fast break, second chance and turnover points. The one exception is that they concede fewer points off turnovers (about 0.7 standard deviations better than average, interval +0.17 to +1.13), which is one of 21 comparisons and is not significant after correcting for multiple comparisons (Benjamini-Hochberg over the 21 statistics, applied to the test of how often champions rank in the top 3 of their season: q = 0.40).
 - Playoff games are left out of the statistics so that the outcome (qualifying through the playoffs) does not feed the predictors.
 
 ## Data quality checks
@@ -155,6 +157,15 @@ Test set results (18 seasons, each one predicted by a model fitted on the other 
 | Offence only (4) | 2.44 | 0.79 | 8 | 0.89 |
 | Defence only (4) | 2.11 | 0.79 | 7 | 0.84 |
 
+The same test against the standings (`results/final_four_model_vs_standings.csv`):
+
+| Method | Real Final Four teams in the top 4 (average per season) | Seasons with all 4 | Seasons with 3 or 4 | Model minus this method (95% interval) |
+|---|---|---|---|---|
+| Model, four factors (8) | 2.89 | 0 | 16 | |
+| Model, shooting only (2) | 2.72 | 3 | 11 | +0.17 (-0.22 to +0.56) |
+| Standings: win percentage | 3.28 | 7 | 16 | -0.39 (-0.67 to -0.06) |
+| Standings: point differential | 3.06 | 3 | 16 | -0.17 (-0.39 to +0.06) |
+
 ## The logistic regression: formula and how to read it
 
 For each team-season $i$, let $p_i$ be the probability that the team reaches the Final Four. The model is:
@@ -204,6 +215,8 @@ The model found, on average, 2.9 of the 4 real Final Four teams per season (95% 
 
 Picking 4 teams at random finds 0.8 on average: with about 20 teams, each has roughly 1 chance in 5, so 4 random picks contain 0.8 real ones. At random, finding 3 or more happens in only about 1 season out of 70. In 20,000 simulated random draws the best average was 1.56, far from 2.9 (p < 0.001).
 
+Random picks are an easy bar. The 4 teams with the best record in the standings find 3.28 of the 4 per season, with all 4 in 7 seasons, so the model does slightly worse than the standings (difference -0.39, interval -0.67 to -0.06). Ranked by point differential, the standings find 3.06, and the difference with the model (-0.17, interval -0.39 to +0.06) includes zero. This is expected: the four factors are the parts of points scored and conceded, so a model built on them rebuilds, less directly, what the record already contains. The regression is useful to describe which factors separate the Final Four teams, not to predict them.
+
 ## Robustness of the Final Four results
 
 How stable and how large are the effects?
@@ -246,6 +259,7 @@ In Spyder, press F5 to run the whole file. Running cell by cell (F9) also works:
 
 - The analysis is observational and descriptive. It says what teams that reach the Final Four have in common, not that improving a statistic would take a team there.
 - The Final Four teams are among the best of the season, so these statistics partly measure "being a strong team". The comparison cannot separate that from the effect of any single statistic.
+- The model does not predict the Final Four better than the standings (section 16). Its value is descriptive.
 - The statistics are correlated (a team that shoots well also tends to score in the paint), so single odds ratios in the regression should be read with caution.
 - Many statistics are compared at once. The intervals are not corrected for multiple comparisons, and the likelihood ratio tests treat team-seasons as independent.
 - The title analysis has only 18 champions. A statistic in line with the average, or an odds ratio whose interval includes 1, means the data do not show a difference. It does not prove there is none. In the champions-only analysis the largest gaps are again in shooting (eFG% 2.5 points above the season average, interval 1.7 to 3.5) and in free throw attempts (3.2 more per 100 field goal attempts). Compared with the other three Final Four teams of their season, the champions show no clear difference on any statistic.
