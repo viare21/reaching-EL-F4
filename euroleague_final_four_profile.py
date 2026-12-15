@@ -905,3 +905,45 @@ for key in ['efg', 'p2', 'p3', 'tov', 'orb', 'ftr', 'efg_o', 'tov_o', 'orb_o', '
 champ_units = pd.DataFrame(champ_units).set_index('stat')
 print(champ_units.round(2).to_string())
 champ_units.to_csv(os.path.join(EXTRA_DIR, 'champions_gaps_in_real_units.csv'))
+
+# ============================================================
+# 16. THE MODEL AGAINST THE STANDINGS
+# ============================================================
+# Random picks are an easy baseline. The natural one is the standings: pick the 4 teams with the best
+# regular season and Top 16 record. Win percentage is used, with point differential to break ties.
+# The standings need no fitting, so they are compared directly with the leave-one-season-out picks of the model.
+
+rs['win'] = (rs['pts'] > rs['pts_o']).astype(int)
+standings = rs.groupby(['season_code', 'team_id']).agg(win_pct=('win', 'mean'), games=('game_id', 'nunique'))
+standings['margin'] = season_stats['margin']
+
+
+def standings_hits(sort_cols):
+    """Real Final Four teams among the top 4 of the standings, for each season of the regression."""
+    hits = []
+    for s in unique_seasons:
+        teams = reg.index[by_season[s]]
+        top4 = standings.loc[teams].sort_values(sort_cols, ascending=False).index[:4]
+        hits.append(sum(t in final_four_teams[s] for _, t in top4))
+    return np.array(hits)
+
+
+hits_record = standings_hits(['win_pct', 'margin'])
+hits_margin = standings_hits(['margin'])
+
+base_rng = np.random.default_rng(16)
+base_idx = base_rng.integers(0, len(unique_seasons), (N_BOOT, len(unique_seasons)))
+rows = []
+for name, h in [('Model, four factors (8)', hits_full), ('Model, shooting only (2)', hits_shoot),
+                ('Standings: win percentage', hits_record), ('Standings: point differential', hits_margin)]:
+    d = (hits_full - h)[base_idx].mean(axis=1)
+    rows.append({'method': name, 'found_per_season': h.mean(), 'seasons_all_4': int((h == 4).sum()),
+                 'seasons_3_or_4': int((h >= 3).sum()), 'model_minus_this': np.mean(hits_full - h),
+                 'diff_ci_low': np.percentile(d, 2.5), 'diff_ci_high': np.percentile(d, 97.5)})
+vs_standings = pd.DataFrame(rows).set_index('method')
+print("\n=== THE MODEL AGAINST THE STANDINGS (real Final Four teams among the 4 picks, 18 seasons) ===")
+print("model_minus_this: four factors model minus this method, 95% interval by bootstrap over seasons")
+print(vs_standings.round(2).to_string())
+print("Found per season:")
+print(pd.DataFrame({'model': hits_full, 'win_pct': hits_record, 'margin': hits_margin}, index=unique_seasons).T.to_string())
+vs_standings.to_csv(os.path.join(RESULTS_DIR, 'final_four_model_vs_standings.csv'))
