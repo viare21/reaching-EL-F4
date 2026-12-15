@@ -288,7 +288,7 @@ window.MathJax = { tex: { displayMath: [['\\[', '\\]']], inlineMath: [['\\(', '\
       </div>
       <div class="stat">
         <div class="stat-value">2.9 of 4</div>
-        <div class="stat-label">real Final Four teams found by the logistic regression on the test set (random picks find 0.8)</div>
+        <div class="stat-label">real Final Four teams found by the logistic regression on the test set. The top 4 of the standings find 3.3</div>
       </div>
     </div>
   </div>
@@ -297,7 +297,7 @@ window.MathJax = { tex: { displayMath: [['\\[', '\\]']], inlineMath: [['\\(', '\
     <h2><span class="tag">01</span> Method</h2>
     <p>The data are EuroLeague box scores and shot coordinates from the 18 seasons with a Final Four between 2007-08 and 2025-26 (2019-20 was canceled). Only regular season and Top 16 games are used. Play-offs, play-in and Final Four games are left out, so the statistics describe how teams performed before the games that decide who qualifies. For each team and season there are shooting percentages (effective field goal percentage, 2-point, 3-point and paint), turnover rate, offensive rebound percentage and free throw attempts per field goal attempt (FTA per FGA), both for the team and for its opponents, which describes its defence.</p>
     <p>Each statistic is compared with the average team of the same season. The distance is measured in <strong>standard deviations</strong>: zero is the average team, and one standard deviation is the typical gap between a team and the average. For eFG% it is about 2.7 points. Left of zero means lower than the average, right means higher. For turnover rate and for everything the opponents do, lower is better, so a good defence appears on the left.</p>
-    <p>A logistic regression then puts eight of these statistics in the same model, to see what matters when the others are held fixed. The outcome is 1 if the team reached the Final Four. Results are odds ratios for +1 standard deviation above the average, where 1 means no effect. Finally, the model is tested out of sample: it is fitted on 17 seasons (training set), and it picks the four teams it considers most likely to qualify in the 18th season (test set). This is repeated for each season. It is a leave-one-season-out cross-validation: a whole season is left out each time, not a single team, because the teams of a season share the same average.</p>
+    <p>A logistic regression then puts eight of these statistics in the same model, to see what matters when the others are held fixed. The outcome is 1 if the team reached the Final Four. Results are odds ratios for +1 standard deviation above the average, where 1 means no effect. Finally, the model is tested out of sample: it is fitted on 17 seasons (training set), and it picks the four teams it considers most likely to qualify in the 18th season (test set). This is repeated for each season. It is a leave-one-season-out cross-validation: a whole season is left out each time, not a single team, because the teams of a season share the same average. The picks of the model are compared with two simpler rules: random picks, and the four teams with the best record in the standings.</p>
     <h3>The statistics</h3>
     <p>Each statistic is measured for the team and, in the same way, for its opponents, which describes the team's defence. For the opponents' statistics lower is better, except for the opponent turnover rate, where higher is better because those are turnovers the team forced. Shooting, turnovers, rebounding and free throws are the "four factors" of basketball analytics.</p>
     <ul>
@@ -317,6 +317,7 @@ window.MathJax = { tex: { displayMath: [['\\[', '\\]']], inlineMath: [['\\(', '\
         <div class="math">\[ z = \frac{x_{\text{team}} - \mu_{\text{season}}}{\sigma_{\text{season}}} \]</div></li>
       <li><strong>95% interval (bootstrap):</strong> every number comes from only 18 seasons, so it would change with other seasons. To see by how much, the 18 seasons are resampled at random with replacement 5,000 times, the number is recomputed each time, and the interval is the range holding the middle 95% of those values. It is a plausible range for the true value. If the interval of a gap does not include zero, the gap is unlikely to be due to chance alone.</li>
       <li><strong>Training set and test set:</strong> a model always fits the data it has seen better than new data. To check it on new data, it is fitted on a training set and tried on a test set it has not seen. Here the test set is a whole season and the training set is the other 17, repeated for each season.</li>
+      <li><strong>Baseline:</strong> a simple rule that a model has to beat to be worth using. A model that beats only a weak baseline has shown little. This report uses two. The first is random picks, which any reasonable model beats. The second is the standings: the four teams with the best regular season and Top 16 record, which uses nothing but wins and losses.</li>
       <li><strong>p-value:</strong> the probability of a result at least this extreme if there were no real effect. A small one means chance alone is an unlikely explanation. It is not the probability that the effect is real, and it does not say how large the effect is.</li>
       <li><strong>Multiple comparisons:</strong> if you test many statistics, a few will look different from the average just by luck, like a coin that lands heads several times in a row if you toss enough coins. This report compares 14 statistics and does not correct for that. So one isolated result is a hint, while a pattern that repeats across many statistics, as the shooting results do, is more reliable.</li>
     </ul>
@@ -380,7 +381,7 @@ window.MathJax = { tex: { displayMath: [['\\[', '\\]']], inlineMath: [['\\(', '\
       <li><strong>The same odds ratio does not add the same percentage points to every team.</strong> It multiplies the odds, so the effect depends on the probability the team had before the change. With an odds ratio of 4.9, a team with a 5% chance goes to 21%, one with 20% goes to 55%, and one with 50% goes to 83%.</li>
       <li>If the 95% interval does not include 1, the statistic is clearly associated with reaching the Final Four.</li>
     </ul>
-    <p>The model has a <strong>ridge penalty</strong>, which slightly shrinks the coefficients toward zero. With 72 events and eight correlated statistics, a plain fit gives unstable coefficients, and the penalty keeps them from becoming extreme.</p>
+    <p>The model has a <strong>ridge penalty</strong>, which slightly shrinks the coefficients toward zero. With 72 events and eight correlated statistics, a plain fit gives unstable coefficients, and the penalty keeps them from becoming extreme. The strength of the penalty is fixed at C = 1, the default of the scikit-learn library (a smaller C would shrink more), and it was not tuned on the data. The 95% intervals of the odds ratios come from 1,000 bootstrap resamples of the seasons, with the model refitted each time.</p>
 
     <figure>
       <img src="images/final_four_regression.png" alt="Odds ratios of reaching the Final Four, logistic regression">
@@ -420,6 +421,20 @@ window.MathJax = { tex: { displayMath: [['\\[', '\\]']], inlineMath: [['\\(', '\
     <p><strong>The model found, on average, 2.9 of the 4 real Final Four teams per season</strong> (95% interval 2.7 to 3.0). In 16 seasons out of 18 it found exactly 3 of the 4, in the other 2 it found 2, and it never found all 4. For example, in 2024-25 it picked Anadolu Efes, Olympiacos, Panathinaikos and Monaco, and the real Final Four were Monaco, Olympiacos, Panathinaikos and Fenerbahce.</p>
     <p>Picking 4 teams at random finds 0.8 on average: with about 20 teams, each has roughly 1 chance in 5, so 4 random picks contain 0.8 real ones. At random, finding 3 or more happens in only about 1 season out of 70. In 20,000 simulated random draws the best average was 1.56, far from 2.9 (p &lt; 0.001).</p>
     <p>A model with only eFG% and opponent eFG% finds 2.7 of the 4. One that uses only the four offensive statistics finds 2.4, and one that uses only the four defensive statistics finds 2.1.</p>
+    <h3>The model against the standings</h3>
+    <p>Random picks are an easy bar to clear. Nobody who follows the EuroLeague would pick at random: the obvious guess is that the four teams at the top of the standings will reach the Final Four. This rule needs no model and no statistics beyond wins and losses. Here it takes the four teams with the best win percentage over the regular season and the Top 16, with point differential (points scored minus points conceded per game) to break ties.</p>
+    <table>
+      <thead><tr><th>Method</th><th>Real Final Four teams found (of 4, per season)</th><th>Seasons with all 4</th><th>Seasons with 3 or 4</th></tr></thead>
+      <tbody>
+        <tr><td>Logistic regression, eight statistics</td><td>2.89</td><td>0</td><td>16</td></tr>
+        <tr><td>Logistic regression, shooting only</td><td>2.72</td><td>3</td><td>11</td></tr>
+        <tr><td>Standings: best win percentage</td><td>3.28</td><td>7</td><td>16</td></tr>
+        <tr><td>Standings: best point differential</td><td>3.06</td><td>3</td><td>16</td></tr>
+        <tr><td>Random picks</td><td>0.79</td><td></td><td></td></tr>
+      </tbody>
+    </table>
+    <p>The standings do at least as well as the model. Ranked by win percentage, they find 0.39 more Final Four teams per season than the model (95% interval of the difference, by bootstrap over seasons: 0.06 to 0.67). Ranked by point differential, they find 0.17 more, with an interval (-0.06 to +0.39) that includes zero, so the two cannot be told apart.</p>
+    <p>This should not be a surprise. Shooting, turnovers, rebounds and free throws are the parts that make up how many points a team scores and concedes, so a model built on them rebuilds, less directly, the information that the record already contains. The model is useful to describe which of these parts the Final Four teams are best at, shooting above all. It does not appear to be a better way to predict who gets there than reading the standings.</p>
   </section>
 
   <section>
@@ -446,7 +461,7 @@ window.MathJax = { tex: { displayMath: [['\\[', '\\]']], inlineMath: [['\\(', '\
     <p>Shooting gaps are large, about 2.7 points of eFG% above average and 2.3 points below for the opponents. The gaps in rebounds, turnovers and free throws are modest: 0.9 points of offensive rebound percentage, 0.6 points of turnover rate. They are different from zero, but small next to shooting.</p>
     <ul>
       <li><strong>Do the six extra statistics improve the picks?</strong> Not clearly. The full model finds 0.17 more teams per season than the model with only eFG% and opponent eFG%, and the interval of this difference (-0.22 to +0.56) includes zero.</li>
-      <li><strong>Do the other statistics add to shooting?</strong> A likelihood ratio test compares the model with only the two shooting statistics with the model that also has the other six, and asks whether the larger one fits better than chance would explain. It gives p &lt; 0.001: the extra statistics improve the fit. One at a time, offensive rebounds, turnovers forced, FTA per FGA and turnover rate add information. Opponent offensive rebounds are borderline (p = 0.050) and opponent FTA per FGA adds nothing (p = 0.74). These tests treat team-seasons as independent and are not corrected for multiple comparisons.</li>
+      <li><strong>Do the other statistics add to shooting?</strong> A likelihood ratio test compares the model with only the two shooting statistics with the model that also has the other six, and asks whether the larger one fits better than chance would explain. It gives p &lt; 0.001: the extra statistics improve the fit. One at a time, offensive rebounds, turnovers forced, FTA per FGA and turnover rate add information. Opponent offensive rebounds are borderline (p = 0.050) and opponent FTA per FGA adds nothing (p = 0.74). These tests use the plain logistic regression without the ridge penalty, because the test compares the likelihoods of the unpenalised fits. They treat team-seasons as independent and are not corrected for multiple comparisons. The likelihood ratio test and the prediction test answer different questions: the six extra statistics help the model fit the data it was trained on, but they do not clearly improve the picks in seasons it has not seen.</li>
       <li><strong>Two eras:</strong> fitted separately on 2007-08 to 2015-16 and on 2016-17 to 2025-26 (36 Final Four teams each), every statistic keeps the same direction. The odds ratio of eFG% is 5.1 and 5.3, that of opponent eFG% 5.3 and 5.5. The weaker ones vary more (FTA per FGA 1.15 against 2.51).</li>
       <li><strong>Dropping one season at a time:</strong> the odds ratios stay in a narrow range (eFG% from 4.4 to 5.3, offensive rebound % from 1.8 to 2.3) and none changes direction.</li>
     </ul>
@@ -465,10 +480,11 @@ window.MathJax = { tex: { displayMath: [['\\[', '\\]']], inlineMath: [['\\(', '\
     <ul>
       <li><strong>Descriptive, not causal:</strong> the analysis shows what Final Four teams have in common. It does not say that improving a statistic would take a team there.</li>
       <li><strong>Selection:</strong> Final Four teams are among the best of the season, so these statistics partly measure being a strong team.</li>
+      <li><strong>Prediction:</strong> the model does not predict the Final Four better than the standings. Its value is descriptive: it shows which parts of the game separate the Final Four teams from the others.</li>
       <li><strong>Correlated statistics:</strong> a team that shoots well also tends to score well in the paint, so single odds ratios should be read with caution. Only the four factors are in the regression for this reason, and because 72 events do not support a larger model.</li>
       <li><strong>Many comparisons:</strong> 14 statistics are compared, and the intervals are not corrected for multiple comparisons.</li>
       <li><strong>Champions:</strong> only 18 cases, so small differences cannot be detected.</li>
-      <li><strong>Easy points not included:</strong> fast break, second chance and turnover points exist in the dataset only from 2015-16 on, with gaps, so they cover about 9 seasons. In that subset the champions are in line with the average on all of them, except for conceding fewer points off turnovers, which is one comparison out of 21 and does not hold after correcting for multiple comparisons.</li>
+      <li><strong>Easy points not included:</strong> fast break, second chance and turnover points exist in the dataset only from 2015-16 on, with gaps, so they cover about 9 seasons. In that subset the champions are in line with the average on all of them, except for conceding fewer points off turnovers, which is one comparison out of 21 and does not hold after correcting for multiple comparisons (Benjamini-Hochberg correction over the 21 statistics, applied to a test of how often champions rank in the top 3 of their season).</li>
       <li><strong>Data quality:</strong> one team row has team total points different from the official score (the official score is used for margins), and 551 shot rows have placeholder coordinates and are left out of the paint figures.</li>
     </ul>
   </section>
@@ -478,7 +494,7 @@ window.MathJax = { tex: { displayMath: [['\\[', '\\]']], inlineMath: [['\\(', '\
 <ul>
       <li>Reaching the Final Four goes with shooting well and making the opponent shoot badly: about 2.7 points of eFG% above the season average, and opponents 2.3 points below. These are by far the biggest gaps among the 14 statistics.</li>
       <li>Rebounds, turnovers and free throws also matter, with smaller but stable gaps.</li>
-      <li>These statistics are enough to find most of the Final Four: a model fitted on 17 seasons found 3 of the 4 real Final Four teams of the 18th in 16 seasons out of 18, against about 1 season out of 70 for random picks.</li>
+      <li>A model built on these statistics finds about 3 of the 4 Final Four teams in a season it has not seen, but the top 4 of the standings find slightly more. The model describes what Final Four teams do well. It does not predict them better than the standings.</li>
       <li>Among the teams that get there, no statistic clearly separates the champion from the other three finalists.</li>
     </ul>
   </section>
